@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
-import { supabase } from '../lib/db.js';
-import { createSessionCookie } from '../lib/auth.js';
+import { supabase } from '../../lib/db.js';
+import { createSessionCookie } from '../../lib/auth.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ success: false, message: 'Method not allowed' });

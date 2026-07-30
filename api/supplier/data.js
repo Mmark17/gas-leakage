@@ -1,5 +1,5 @@
-import { supabase } from '../lib/db.js';
-import { requireAuth } from '../lib/auth.js';
+import { supabase } from '../../lib/db.js';
+import { requireAuth } from '../../lib/auth.js';
 
 export default async function handler(req, res) {
   const session = requireAuth(req, res, 'supplier');

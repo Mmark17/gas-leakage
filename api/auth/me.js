@@ -1,4 +1,4 @@
-import { getSession } from '../lib/auth.js';
+import { getSession } from '../../lib/auth.js';
 
 export default async function handler(req, res) {
   const session = getSession(req);
