@@ -108,7 +108,7 @@
     <script>
         let state = null;
 
-        async function logout() { await fetch('/api/auth/logout', { method: 'POST' }); location.href = '/index.html'; }
+        async function logout() { await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }); location.href = '/index.html'; }
 
         function showTab(tab) {
             document.querySelectorAll('.tab-panel').forEach((el) => (el.style.display = 'none'));
@@ -118,10 +118,10 @@
         }
 
         async function loadData() {
-            const me = await getJSON('/api/auth/me');
+            const me = await getJSON('/api/auth');
             if (!me.loggedIn || me.role !== 'supplier') { location.href = '/index.html'; return; }
 
-            const data = await getJSON('/api/supplier/data');
+            const data = await getJSON('/api/data');
             state = data;
             document.getElementById('nav-username').textContent = data.user.full_name;
             if (data.unread_count > 0) {

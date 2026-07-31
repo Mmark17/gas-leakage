@@ -48,16 +48,16 @@
     <script src="app.js"></script>
     <script>
         // If already logged in, skip straight to the right dashboard.
-        getJSON('/api/auth/me').then((me) => { if (me.loggedIn) location.href = `/${me.role}.html`; });
+        getJSON('/api/auth').then((me) => { if (me.loggedIn) location.href = `/${me.role}.html`; });
 
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
-            const res = await fetch('/api/auth/login', {
+            const res = await fetch('/api/auth', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ action: 'login', email, password }),
             });
             const data = await res.json();
             if (data.success) {

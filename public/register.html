@@ -61,7 +61,8 @@
         document.getElementById('register-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const body = Object.fromEntries(new FormData(e.target).entries());
-            const res = await fetch('/api/auth/register', {
+            body.action = 'register';
+            const res = await fetch('/api/auth', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body),

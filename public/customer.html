@@ -200,13 +200,13 @@
         let deviceId = 'esp32-01';
         let state = null;
 
-        async function logout() { await fetch('/api/auth/logout', { method: 'POST' }); location.href = '/index.html'; }
+        async function logout() { await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }); location.href = '/index.html'; }
 
         async function loadData() {
-            const me = await getJSON('/api/auth/me');
+            const me = await getJSON('/api/auth');
             if (!me.loggedIn || me.role !== 'customer') { location.href = '/index.html'; return; }
 
-            const data = await getJSON('/api/customer/data');
+            const data = await getJSON('/api/data');
             if (!data.success) { showToast(data.message || 'Failed to load dashboard', 'error'); return; }
             state = data;
             deviceId = data.device_id;
@@ -320,7 +320,7 @@
         }
 
         async function pollReading() {
-            const r = await getJSON('/api/get_reading?device_id=' + encodeURIComponent(deviceId));
+            const r = await getJSON('/api/device?type=reading&device_id=' + encodeURIComponent(deviceId));
             if (r.success) renderReading(r);
         }
         setInterval(pollReading, 3000);
