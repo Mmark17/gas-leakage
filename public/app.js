@@ -53,7 +53,7 @@ function closeProfileModal() { document.getElementById('profile-modal').classLis
 
 function toggleNotifications() {
   const dd = document.getElementById('notification-dropdown');
-  if (dd) dd.classList.toggle('open');
+  if (dd) dd.classList.toggle('active');
 }
 
 async function markAllRead() {
