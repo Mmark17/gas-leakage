@@ -22,7 +22,7 @@
             <header class="navbar">
                 <div class="navbar-content">
                     <button class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
-                    <div class="navbar-brand"><img src="gasGuardian.png" alt="Logo" class="logo-icon">Supplier</div>
+                    <div class="navbar-brand"><img src="gasGuardian.png" alt="Logo" class="logo-icon"><span>Supplier</span></div>
                     <div class="nav-actions">
                         <button class="header-icon-btn" onclick="location.reload()" title="Refresh">&#8635;</button>
                         <div class="notification-icon" onclick="toggleNotifications()" title="Notifications">
@@ -32,13 +32,13 @@
                         <button class="header-icon-btn" onclick="openProfileModal()" title="My Profile">&#128100;</button>
                         <span class="nav-username" id="nav-username"></span>
                         <button class="theme-toggle-btn" onclick="toggleTheme()">&#9788;</button>
-                        <a href="#" onclick="logout()" class="logout-btn">Logout</a>
+                        <a href="#" onclick="logout()" class="logout-btn"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg><span>Logout</span></a>
                     </div>
                 </div>
             </header>
 
             <main class="main-content">
-                <div class="stats-grid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); margin-bottom: var(--space-6);">
+                <div class="stats-grid stats-grid-4">
                     <div class="card"><div class="card-header"><h3 class="card-title">Pending</h3></div><div style="font-size: var(--font-size-3xl); font-weight: 800;" id="count-pending">0</div></div>
                     <div class="card"><div class="card-header"><h3 class="card-title">Approved</h3></div><div style="font-size: var(--font-size-3xl); font-weight: 800;" id="count-approved">0</div></div>
                     <div class="card"><div class="card-header"><h3 class="card-title">In Delivery</h3></div><div style="font-size: var(--font-size-3xl); font-weight: 800;" id="count-in_delivery">0</div></div>

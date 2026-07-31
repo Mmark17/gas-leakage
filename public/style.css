@@ -650,6 +650,15 @@ input:focus, select:focus, textarea:focus {
 .dark-theme .badge.orange { background: #3A2A0F; }
 .dark-theme .badge.purple { background: #251A3A; }
 
+/* Reusable layout grids (replaces inline grid-template-columns so media
+   queries below can actually override them - inline styles can't be
+   beaten by an external stylesheet). */
+.stats-grid-4    { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
+.split-panel-a   { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--space-6); }
+.split-panel-b   { display: grid; grid-template-columns: 1.5fr 1fr; gap: var(--space-6); }
+.profile-avatar-grid { display: grid; grid-template-columns: auto 1fr; gap: var(--space-6); align-items: start; }
+.profile-fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-bottom: var(--space-4); }
+
 /* Order/notification status colors used across admin, customer and supplier dashboards */
 .badge-pending     { background: var(--warning-50, #FDF1DD); color: var(--warning-600, #B45309); }
 .badge-approved    { background: var(--primary-50);          color: var(--primary-600); }
@@ -860,6 +869,7 @@ input:focus, select:focus, textarea:focus {
 @media (max-width: 960px) {
   .grid-4 { grid-template-columns: repeat(2, 1fr); }
   .grid-2 { grid-template-columns: 1fr; }
+  .split-panel-a, .split-panel-b { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 780px) {
@@ -868,17 +878,54 @@ input:focus, select:focus, textarea:focus {
   .sidebar {
     position: fixed;
     z-index: 60;
+    top: 0;
+    left: 0;
+    height: 100vh;
     transform: translateX(-100%);
     box-shadow: var(--shadow-lg);
+    transition: transform 0.25s ease;
   }
   .sidebar.open { transform: translateX(0); }
 
-  .grid-4, .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  /* Dim the page behind an open mobile sidebar and let a tap outside close it. */
+  .sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 55;
+  }
+  .sidebar-backdrop.show { display: block; }
+
+  .grid-4, .stats-grid, .stats-grid-4 { grid-template-columns: repeat(2, 1fr); }
   .main-content { padding: var(--space-4); }
   .notification-dropdown { right: var(--space-4); width: calc(100vw - 32px); }
+
+  /* Navbar: keep it usable on narrow screens instead of overflowing. */
+  .navbar-content { padding: var(--space-3) var(--space-4); gap: var(--space-2); flex-wrap: nowrap; }
+  .navbar-brand span { display: none; }
+  .nav-username { display: none; }
+  .nav-actions { gap: var(--space-1); }
+  .header-icon-btn, .theme-toggle-btn, .theme-toggle, .notification-icon svg { width: 18px; height: 18px; }
+  .logout-btn span { display: none; }
+
+  .profile-avatar-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .profile-fields-grid { grid-template-columns: 1fr; }
+
+  .profile-modal-content, .camera-content { width: calc(100vw - 24px); max-height: 90vh; overflow-y: auto; margin: 0 auto; }
+
+  /* Order/data tables scroll horizontally rather than squeezing illegibly. */
+  .table { min-width: 560px; }
+  .table th, .table td { padding: var(--space-2) var(--space-3); font-size: var(--font-size-xs); }
+
+  h1, .card-title { font-size: var(--font-size-lg); }
 }
 
 @media (max-width: 480px) {
-  .grid-4, .stats-grid { grid-template-columns: 1fr; }
+  .grid-4, .stats-grid, .stats-grid-4 { grid-template-columns: 1fr; }
   .auth-card { padding: var(--space-6); }
+  .auth-page { padding: var(--space-4); }
+  .btn { width: 100%; }
+  .card-header .btn, .table .btn { width: auto; }
+  .form-group input, .form-group select, .form-group textarea { font-size: 16px; } /* prevents iOS auto-zoom on focus */
 }

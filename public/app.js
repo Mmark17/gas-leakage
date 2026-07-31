@@ -28,8 +28,31 @@ async function getJSON(url) {
 }
 
 function toggleSidebar() {
-  document.querySelector('.sidebar').classList.toggle('active');
+  document.querySelector('.sidebar').classList.toggle('open');
+  syncSidebarBackdrop();
 }
+function closeSidebar() {
+  document.querySelector('.sidebar').classList.remove('open');
+  syncSidebarBackdrop();
+}
+function syncSidebarBackdrop() {
+  const sidebar = document.querySelector('.sidebar');
+  if (!sidebar) return;
+  let backdrop = document.querySelector('.sidebar-backdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.className = 'sidebar-backdrop';
+    backdrop.onclick = closeSidebar;
+    document.body.appendChild(backdrop);
+  }
+  backdrop.classList.toggle('show', sidebar.classList.contains('open'));
+}
+document.addEventListener('DOMContentLoaded', () => {
+  // Tapping a sidebar link on mobile should close the menu, not leave it open over the page.
+  document.querySelectorAll('.sidebar-item').forEach((item) => {
+    item.addEventListener('click', () => { if (window.innerWidth <= 780) closeSidebar(); });
+  });
+});
 
 function togglePasswordAt(btn) {
   const input = btn.previousElementSibling || btn.parentElement.querySelector('input');
