@@ -28,7 +28,7 @@ async function getJSON(url) {
 }
 
 function toggleSidebar() {
-  document.querySelector('.sidebar').classList.toggle('open');
+  document.querySelector('.sidebar').classList.toggle('active');
 }
 
 function togglePasswordAt(btn) {
