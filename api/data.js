@@ -31,10 +31,28 @@ async function adminData(req, res, session) {
   const ordersOut = orders.map((o) => ({ ...o, customer_name: userById[customerByCustomerId[o.customer_id]?.user_id]?.full_name }));
   const admin = allUsers.find((u) => u.id === session.user_id);
 
+  // Monitoring integration: surface any customer currently showing an active leak.
+  const deviceIds = [...new Set(custRows.map((c) => c.device_id).filter(Boolean))];
+  let leakAlerts = [];
+  if (deviceIds.length) {
+    const { data: latestReadings } = await supabase
+      .from('gas_readings')
+      .select('device_id, leakage_status, created_at')
+      .in('device_id', deviceIds)
+      .order('created_at', { ascending: false });
+    const seen = {};
+    for (const r of latestReadings || []) {
+      if (!(r.device_id in seen)) seen[r.device_id] = r;
+    }
+    leakAlerts = custRows
+      .filter((c) => c.device_id && seen[c.device_id]?.leakage_status)
+      .map((c) => ({ customer_name: userById[c.user_id]?.full_name, device_id: c.device_id, address: c.address, since: seen[c.device_id].created_at }));
+  }
+
   return res.status(200).json({
     success: true, user: admin,
     customers: customersOut, suppliers: suppliersOut, cylinders: cylindersOut,
-    new_cylinders: newCylinders, orders: ordersOut,
+    new_cylinders: newCylinders, orders: ordersOut, leak_alerts: leakAlerts,
     stats: {
       customers: custRows.length, suppliers: suppRows.length,
       cylinders: cylinders.reduce((s, c) => s + c.quantity_in_stock, 0), orders: orders.length,
@@ -97,8 +115,25 @@ async function supplierData(req, res, session) {
   const { data: cylinders } = await supabase.from('gas_cylinders').select('*').eq('supplier_id', supplier.id);
   const cylById = Object.fromEntries(cylinders.map((c) => [c.id, c]));
 
+  // Monitoring integration: pull each customer's latest leak status so the
+  // supplier can see at a glance if an order's customer currently has an
+  // active gas leak (e.g. to prioritise that delivery).
+  const deviceIds = [...new Set(allCustomers.map((c) => c.device_id).filter(Boolean))];
+  const leakByDevice = {};
+  if (deviceIds.length) {
+    const { data: latestReadings } = await supabase
+      .from('gas_readings')
+      .select('device_id, leakage_status, created_at')
+      .in('device_id', deviceIds)
+      .order('created_at', { ascending: false });
+    for (const r of latestReadings || []) {
+      if (!(r.device_id in leakByDevice)) leakByDevice[r.device_id] = r.leakage_status;
+    }
+  }
+  const leakForCustomer = (customerId) => !!leakByDevice[custById[customerId]?.device_id];
+
   const { data: ordersRaw } = await supabase.from('orders').select('*').eq('supplier_id', supplier.id).order('created_at', { ascending: false });
-  const decorate = (o) => ({ ...o, customer_name: nameFor(o.customer_id), address: custById[o.customer_id]?.address, size_kg: cylById[o.cylinder_id]?.size_kg, gas_type: cylById[o.cylinder_id]?.gas_type });
+  const decorate = (o) => ({ ...o, customer_name: nameFor(o.customer_id), address: custById[o.customer_id]?.address, size_kg: cylById[o.cylinder_id]?.size_kg, gas_type: cylById[o.cylinder_id]?.gas_type, customer_leak_alert: leakForCustomer(o.customer_id) });
 
   const allOrders = ordersRaw.map(decorate);
   const pendingOrders = allOrders.filter((o) => o.status === 'pending');

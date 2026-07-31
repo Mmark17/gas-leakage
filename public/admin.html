@@ -26,6 +26,10 @@
                     <div class="navbar-brand"><img src="gasGuardian.png" alt="Logo" class="logo-icon">Admin</div>
                     <div class="nav-actions">
                         <button class="header-icon-btn" onclick="location.reload()" title="Refresh">&#8635;</button>
+                        <div class="notification-icon" onclick="toggleNotifications()" title="Notifications">
+                            <svg class="icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                            <span class="notif-badge" id="notif-badge" style="display:none;"></span>
+                        </div>
                         <button class="header-icon-btn" onclick="openProfileModal()" title="My Profile">&#128100;</button>
                         <span class="nav-username" id="nav-username"></span>
                         <button class="theme-toggle-btn" onclick="toggleTheme()">&#9788;</button>
@@ -42,6 +46,11 @@
                         <div class="card"><div class="card-header"><h3 class="card-title">Cylinders in Stock</h3></div><div style="font-size: var(--font-size-3xl); font-weight: 800;" id="stat-cylinders">0</div></div>
                         <div class="card"><div class="card-header"><h3 class="card-title">Total Orders</h3></div><div style="font-size: var(--font-size-3xl); font-weight: 800;" id="stat-orders">0</div></div>
                     </div>
+                    <div class="card" id="leak-alerts-card" style="display:none; border: 1px solid var(--danger-500);">
+                        <div class="card-header"><h3 class="card-title" style="color: var(--danger-500);">&#9888; Active Leak Alerts</h3></div>
+                        <div id="leak-alerts-list"></div>
+                    </div>
+
                     <div class="card">
                         <div class="card-header"><h3 class="card-title">Recent Orders</h3></div>
                         <div class="table-container"><table class="table">
@@ -157,6 +166,7 @@
     <script src="app.js"></script>
     <script>
         let state = null;
+        let firstLoad = true;
 
         async function logout() { await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }); location.href = '/index.html'; }
 
@@ -174,8 +184,27 @@
             const data = await getJSON('/api/data');
             state = data;
             document.getElementById('nav-username').textContent = data.user.full_name;
-            document.getElementById('pf-full-name').value = data.user.full_name || '';
-            document.getElementById('pf-email').value = data.user.email || '';
+            if (firstLoad) {
+                document.getElementById('pf-full-name').value = data.user.full_name || '';
+                document.getElementById('pf-email').value = data.user.email || '';
+            }
+
+            const badge = document.getElementById('notif-badge');
+            if (data.unread_count > 0) { badge.style.display = 'inline-block'; badge.textContent = data.unread_count; }
+            else { badge.style.display = 'none'; }
+            renderNotifications(data.notifications);
+
+            const leakCard = document.getElementById('leak-alerts-card');
+            if (data.leak_alerts && data.leak_alerts.length > 0) {
+                leakCard.style.display = 'block';
+                document.getElementById('leak-alerts-list').innerHTML = data.leak_alerts.map((a) => `
+                    <div style="padding: var(--space-3) 0; border-bottom: 1px solid var(--border-color);">
+                        <strong>${escapeHtml(a.customer_name || 'Unknown customer')}</strong> - ${escapeHtml(a.address || '')}
+                        <span style="color: var(--text-tertiary); font-size: var(--font-size-xs);"> (device ${escapeHtml(a.device_id)}, since ${new Date(a.since).toLocaleTimeString()})</span>
+                    </div>`).join('');
+            } else {
+                leakCard.style.display = 'none';
+            }
 
             document.getElementById('stat-customers').textContent = data.stats.customers;
             document.getElementById('stat-suppliers').textContent = data.stats.suppliers;
@@ -193,10 +222,12 @@
                 <tr><td>${escapeHtml(s.company_name)}</td><td>${escapeHtml(s.email)}</td><td>${escapeHtml(s.phone)}</td>
                 <td><button class="btn btn-danger btn-sm" onclick="removeSupplier(${s.user_id})">Remove</button></td></tr>`).join('');
 
-            const suppOptions = ['<option value="">Select Supplier</option>'].concat(
-                data.suppliers.map((s) => `<option value="${s.id}">${escapeHtml(s.company_name)} (${escapeHtml(s.email)})</option>`)
-            ).join('');
-            document.getElementById('cylinder-supplier-select').innerHTML = suppOptions;
+            if (firstLoad) {
+                const suppOptions = ['<option value="">Select Supplier</option>'].concat(
+                    data.suppliers.map((s) => `<option value="${s.id}">${escapeHtml(s.company_name)} (${escapeHtml(s.email)})</option>`)
+                ).join('');
+                document.getElementById('cylinder-supplier-select').innerHTML = suppOptions;
+            }
 
             document.getElementById('cylinders-tbody').innerHTML = data.cylinders.map((c) => `
                 <tr><td>${escapeHtml(c.company_name)}</td><td>${c.size_kg} kg</td><td>${escapeHtml(c.gas_type)}</td><td>${c.quantity_in_stock}</td><td>UGX ${money(c.price_per_refill)}</td>
@@ -205,6 +236,7 @@
             document.getElementById('new-cylinders-tbody').innerHTML = data.new_cylinders.map((nc) => `
                 <tr><td>${nc.size_kg} kg</td><td>${escapeHtml(nc.gas_type)}</td><td>UGX ${money(nc.price_ugx)}</td><td>${escapeHtml(nc.description)}</td>
                 <td><button class="btn btn-danger btn-sm" onclick="removeNewCylinder(${nc.id})">Remove</button></td></tr>`).join('');
+            firstLoad = false;
         }
 
         function bindForm(id, action, extra) {
@@ -244,6 +276,16 @@
         }
 
         loadData();
+        // Live updates - stats, orders, leak alerts and notifications refresh automatically.
+        setInterval(loadData, 8000);
     </script>
+    <div id="notification-dropdown" class="notification-dropdown">
+        <div style="padding: var(--space-5); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0; font-size: var(--font-size-lg);">Notifications</h3>
+            <button onclick="markAllRead()" style="background: none; border: none; color: var(--primary-600); cursor: pointer; font-size: var(--font-size-sm); font-weight: 600;">Mark all read</button>
+        </div>
+        <div id="notification-list" style="padding: var(--space-3);"></div>
+    </div>
+
 </body>
 </html>

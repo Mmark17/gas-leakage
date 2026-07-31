@@ -117,6 +117,7 @@
             event.target.classList.add('active');
         }
 
+        let firstLoad = true;
         async function loadData() {
             const me = await getJSON('/api/auth');
             if (!me.loggedIn || me.role !== 'supplier') { location.href = '/index.html'; return; }
@@ -124,26 +125,34 @@
             const data = await getJSON('/api/data');
             state = data;
             document.getElementById('nav-username').textContent = data.user.full_name;
+            const badge = document.getElementById('notif-badge');
             if (data.unread_count > 0) {
-                const b = document.getElementById('notif-badge');
-                b.style.display = 'inline-block'; b.textContent = data.unread_count;
+                badge.style.display = 'inline-block'; badge.textContent = data.unread_count;
+            } else {
+                badge.style.display = 'none';
             }
             renderNotifications(data.notifications);
 
-            document.getElementById('pf-full-name').value = data.user.full_name || '';
-            document.getElementById('pf-company-name').value = data.supplier.company_name || '';
-            document.getElementById('pf-email').value = data.user.email || '';
-            document.getElementById('pf-phone').value = data.supplier.phone || '';
-            document.getElementById('pf-address').value = data.supplier.address || '';
+            if (firstLoad) {
+                document.getElementById('pf-full-name').value = data.user.full_name || '';
+                document.getElementById('pf-company-name').value = data.supplier.company_name || '';
+                document.getElementById('pf-email').value = data.user.email || '';
+                document.getElementById('pf-phone').value = data.supplier.phone || '';
+                document.getElementById('pf-address').value = data.supplier.address || '';
+            }
 
             document.getElementById('count-pending').textContent = data.counts.pending;
             document.getElementById('count-approved').textContent = data.counts.approved;
             document.getElementById('count-in_delivery').textContent = data.counts.in_delivery;
             document.getElementById('count-delivered').textContent = data.counts.delivered;
 
+            const leakTag = (o) => o.customer_leak_alert
+                ? ' <span class="badge badge-rejected" title="This customer currently has an active gas leak alert">&#9888; Leak Alert</span>'
+                : '';
+
             document.getElementById('pending-tbody').innerHTML = data.pending_orders.map((o) => `
                 <tr>
-                    <td>#${o.id}</td><td>${escapeHtml(o.customer_name)}</td>
+                    <td>#${o.id}</td><td>${escapeHtml(o.customer_name)}${leakTag(o)}</td>
                     <td>${o.size_kg ? o.size_kg + ' kg ' + escapeHtml(o.gas_type) : '-'}</td>
                     <td>${o.quantity}</td><td>UGX ${money(o.total_amount)}</td><td>${dateShort(o.created_at)}</td>
                     <td>
@@ -155,7 +164,7 @@
 
             document.getElementById('delivery-tbody').innerHTML = data.delivery_orders.map((o) => `
                 <tr>
-                    <td>#${o.id}</td><td>${escapeHtml(o.customer_name)}</td><td>${escapeHtml(o.delivery_address || o.address || '')}</td>
+                    <td>#${o.id}</td><td>${escapeHtml(o.customer_name)}${leakTag(o)}</td><td>${escapeHtml(o.delivery_address || o.address || '')}</td>
                     <td><span class="badge badge-${o.status}">${o.status}</span></td>
                     <td>${o.status === 'approved' ? `<button class="btn btn-primary btn-sm" onclick="updateDelivery(${o.id}, 'in_delivery')">Start Delivery</button>` : ''}
                         ${o.status === 'in_delivery' ? `<button class="btn btn-success btn-sm" onclick="updateDelivery(${o.id}, 'delivered')">Mark Delivered</button>` : ''}</td>
@@ -166,6 +175,7 @@
 
             document.getElementById('cylinders-tbody').innerHTML = data.cylinders.map((c) => `
                 <tr><td>${c.size_kg} kg</td><td>${escapeHtml(c.gas_type)}</td><td>${c.quantity_in_stock}</td><td>UGX ${money(c.price_per_refill)}</td></tr>`).join('');
+            firstLoad = false;
         }
 
         async function approveOrder(id, status) {
@@ -194,6 +204,8 @@
         });
 
         loadData();
+        // Live updates - orders, notifications, leak alerts refresh automatically.
+        setInterval(loadData, 6000);
     </script>
 </body>
 </html>

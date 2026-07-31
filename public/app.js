@@ -58,23 +58,45 @@ function toggleNotifications() {
 
 async function markAllRead() {
   await callAction('mark_notifications_read');
-  document.querySelectorAll('#notification-list [data-unread="1"]').forEach((el) => (el.dataset.unread = '0'));
+  document.querySelectorAll('#notification-list [data-unread="1"]').forEach((el) => {
+    el.dataset.unread = '0';
+    el.style.background = 'var(--bg-secondary)';
+    el.style.borderLeftColor = 'var(--border-color)';
+  });
   const badge = document.getElementById('notif-badge');
-  if (badge) badge.remove();
+  if (badge) badge.style.display = 'none';
 }
 
 function renderNotifications(notifications) {
   const list = document.getElementById('notification-list');
   if (!list) return;
-  list.innerHTML = (notifications || [])
+  if (!notifications || notifications.length === 0) {
+    list.innerHTML = `<div style="padding: var(--space-6); text-align:center; color: var(--text-tertiary); font-size: var(--font-size-sm);">No notifications yet</div>`;
+    return;
+  }
+  list.innerHTML = notifications
     .map(
-      (n) => `<div data-unread="${n.is_read ? 0 : 1}" style="padding: var(--space-4); border-radius: var(--radius); margin-bottom: var(--space-2); background: ${n.is_read ? 'var(--bg-secondary)' : 'var(--primary-50)'}; border-left: 3px solid ${n.is_read ? 'var(--border-color)' : 'var(--primary-500)'};">
+      (n) => `<div data-unread="${n.is_read ? 0 : 1}" onclick="markOneRead(${n.id}, this)" style="cursor:pointer; padding: var(--space-4); border-radius: var(--radius); margin-bottom: var(--space-2); background: ${n.is_read ? 'var(--bg-secondary)' : 'var(--primary-50)'}; border-left: 3px solid ${n.is_read ? 'var(--border-color)' : 'var(--primary-500)'};">
         <div style="font-weight:600; font-size: var(--font-size-sm);">${escapeHtml(n.title)}</div>
         <div style="font-size: var(--font-size-sm); color: var(--text-secondary); margin-top: var(--space-1);">${escapeHtml(n.message)}</div>
         <div style="font-size: var(--font-size-xs); color: var(--text-tertiary); margin-top: var(--space-2);">${new Date(n.created_at).toLocaleString()}</div>
       </div>`
     )
     .join('');
+}
+
+async function markOneRead(id, el) {
+  if (el.dataset.unread === '0') return;
+  el.dataset.unread = '0';
+  el.style.background = 'var(--bg-secondary)';
+  el.style.borderLeftColor = 'var(--border-color)';
+  await callAction('mark_notification_read_one', { notification_id: id });
+  const remaining = document.querySelectorAll('#notification-list [data-unread="1"]').length;
+  const badge = document.getElementById('notif-badge');
+  if (badge) {
+    if (remaining > 0) badge.textContent = remaining;
+    else badge.style.display = 'none';
+  }
 }
 
 function escapeHtml(str) {

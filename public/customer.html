@@ -202,6 +202,7 @@
 
         async function logout() { await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }); location.href = '/index.html'; }
 
+        let firstLoad = true;
         async function loadData() {
             const me = await getJSON('/api/auth');
             if (!me.loggedIn || me.role !== 'customer') { location.href = '/index.html'; return; }
@@ -212,18 +213,24 @@
             deviceId = data.device_id;
 
             document.getElementById('nav-username').textContent = data.user.full_name;
+            const badge = document.getElementById('notif-badge');
             if (data.unread_count > 0) {
-                const b = document.getElementById('notif-badge');
-                b.style.display = 'inline-block';
-                b.textContent = data.unread_count;
+                badge.style.display = 'inline-block';
+                badge.textContent = data.unread_count;
+            } else {
+                badge.style.display = 'none';
             }
             renderNotifications(data.notifications);
 
-            document.getElementById('pf-full-name').value = data.user.full_name || '';
-            document.getElementById('pf-customer-name').value = data.customer.customer_name || '';
-            document.getElementById('pf-email').value = data.user.email || '';
-            document.getElementById('pf-phone').value = data.customer.phone || '';
-            document.getElementById('pf-address').value = data.customer.address || '';
+            // Only fill the profile form on the very first load, so a
+            // background refresh doesn't wipe out text the user is typing.
+            if (firstLoad) {
+                document.getElementById('pf-full-name').value = data.user.full_name || '';
+                document.getElementById('pf-customer-name').value = data.customer.customer_name || '';
+                document.getElementById('pf-email').value = data.user.email || '';
+                document.getElementById('pf-phone').value = data.customer.phone || '';
+                document.getElementById('pf-address').value = data.customer.address || '';
+            }
             if (data.user.profile_picture) {
                 document.getElementById('modal-profile-preview').src = data.user.profile_picture;
                 document.getElementById('modal-profile-preview').style.display = 'block';
@@ -232,19 +239,21 @@
 
             renderReading(data.reading);
 
-            const suppOptions = ['<option value="">Select Supplier</option>'].concat(
-                data.suppliers.map((s) => `<option value="${s.id}">${escapeHtml(s.company_name)}</option>`)
-            ).join('');
-            document.getElementById('refill-supplier-select').innerHTML = suppOptions;
-            document.getElementById('buy-supplier-select').innerHTML = suppOptions;
-
-            const ncSelect = document.getElementById('new-cylinder-select');
-            if (data.new_cylinders.length === 0) {
-                document.getElementById('buy-cylinder-form').innerHTML = '<p style="color: var(--text-tertiary); text-align: center; padding: var(--space-8);">No new cylinders available for purchase</p>';
-            } else {
-                ncSelect.innerHTML = '<option value="">Select Cylinder</option>' + data.new_cylinders.map(
-                    (nc) => `<option value="${nc.id}">${nc.size_kg} kg ${escapeHtml(nc.gas_type)} - UGX ${money(nc.price_ugx)}</option>`
+            if (firstLoad) {
+                const suppOptions = ['<option value="">Select Supplier</option>'].concat(
+                    data.suppliers.map((s) => `<option value="${s.id}">${escapeHtml(s.company_name)}</option>`)
                 ).join('');
+                document.getElementById('refill-supplier-select').innerHTML = suppOptions;
+                document.getElementById('buy-supplier-select').innerHTML = suppOptions;
+
+                const ncSelect = document.getElementById('new-cylinder-select');
+                if (data.new_cylinders.length === 0) {
+                    document.getElementById('buy-cylinder-form').innerHTML = '<p style="color: var(--text-tertiary); text-align: center; padding: var(--space-8);">No new cylinders available for purchase</p>';
+                } else {
+                    ncSelect.innerHTML = '<option value="">Select Cylinder</option>' + data.new_cylinders.map(
+                        (nc) => `<option value="${nc.id}">${nc.size_kg} kg ${escapeHtml(nc.gas_type)} - UGX ${money(nc.price_ugx)}</option>`
+                    ).join('');
+                }
             }
 
             document.getElementById('orders-tbody').innerHTML = data.orders.map(renderOrderRow).join('');
@@ -256,6 +265,7 @@
                     <div style="color: var(--text-secondary); font-size: var(--font-size-sm); margin-bottom: var(--space-1);"><a href="tel:${escapeHtml(s.phone)}" style="color: var(--primary-600); text-decoration: none;">${escapeHtml(s.phone)}</a></div>
                     <div style="color: var(--text-secondary); font-size: var(--font-size-sm);">${escapeHtml(s.address)}</div>
                 </div>`).join('');
+            firstLoad = false;
         }
 
         function renderOrderRow(o) {
@@ -324,6 +334,8 @@
             if (r.success) renderReading(r);
         }
         setInterval(pollReading, 3000);
+        // Live updates for orders, notifications and account data - no manual refresh needed.
+        setInterval(loadData, 6000);
 
         document.getElementById('refill-size-select').addEventListener('change', function () {
             const price = refillPrices[this.value] || 0;

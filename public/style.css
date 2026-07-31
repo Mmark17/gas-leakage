@@ -650,6 +650,14 @@ input:focus, select:focus, textarea:focus {
 .dark-theme .badge.orange { background: #3A2A0F; }
 .dark-theme .badge.purple { background: #251A3A; }
 
+/* Order/notification status colors used across admin, customer and supplier dashboards */
+.badge-pending     { background: var(--warning-50, #FDF1DD); color: var(--warning-600, #B45309); }
+.badge-approved    { background: var(--primary-50);          color: var(--primary-600); }
+.badge-in_delivery { background: var(--primary-50);          color: var(--primary-600); }
+.badge-delivered   { background: var(--success-50);          color: var(--success-600); }
+.badge-rejected    { background: #FDEDEE;                    color: var(--danger-600, #B91C1C); }
+.badge-cancelled   { background: var(--bg-tertiary);         color: var(--text-tertiary); }
+
 /* ---------------------------------------------------------------------- */
 /* Tables                                                                  */
 /* ---------------------------------------------------------------------- */
